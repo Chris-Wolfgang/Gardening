@@ -57,6 +57,14 @@ public class BedEstimateTests
 
 
     [Fact]
+    public void CombineCutLists_when_beds_is_null_names_the_parameter()
+    {
+        Assert.Equal("beds", Assert.Throws<ArgumentNullException>(() => BedEstimate.CombineCutLists(null!)).ParamName);
+    }
+
+
+
+    [Fact]
     public void Screws_and_SoilCubicFeet_when_a_bed_is_built_twice_count_both()
     {
         var estimate = new BedEstimate([new BedLine(Bed, 2, 2, 10m)], NoLumber, MaterialCatalog.Placeholder.Screws, []);

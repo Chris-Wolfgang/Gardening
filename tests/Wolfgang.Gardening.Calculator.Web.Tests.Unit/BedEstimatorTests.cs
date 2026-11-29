@@ -316,6 +316,52 @@ public class BedEstimatorTests
 
 
     [Fact]
+    public void Estimate_when_the_length_is_exactly_the_board_thickness_says_so()
+    {
+        var form = new BedForm { Length = 1.5m, LengthUnit = LengthUnit.Inches };
+
+        Assert.Equal("The length and width must each be more than 1.5 in, the board thickness.", ErrorOf(form));
+    }
+
+
+
+    [Fact]
+    public void Estimate_when_a_side_is_exactly_the_maximum_checks_it_against_the_stock_instead()
+    {
+        // 100 ft is allowed, so the message is about the boards for sale, not the maximum size.
+        Assert.StartsWith("A 1200 in piece is longer than", ErrorOf(new BedForm { Length = 100m }), StringComparison.Ordinal);
+        Assert.StartsWith("A 1200 in piece is longer than", ErrorOf(new BedForm { Width = 100m }), StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
+    public void Estimate_when_a_wall_is_exactly_the_longest_board_for_sale_estimates()
+    {
+        var estimate = EstimateOf(new BedForm { Length = 16m });
+
+        Assert.Contains(estimate.Lumber.Boards, board => board.Cuts.SequenceEqual([192m]));
+    }
+
+
+
+    [Fact]
+    public void Estimate_when_the_bed_is_one_board_high_estimates()
+    {
+        Assert.Equal(5.5m, EstimateOf(new BedForm { Courses = 1 }).Beds[0].Bed.HeightInches);
+    }
+
+
+
+    [Fact]
+    public void Estimate_when_fill_depth_is_zero_needs_no_soil()
+    {
+        Assert.Equal(0m, EstimateOf(new BedForm { FillDepthInches = 0m }).SoilCubicFeet);
+    }
+
+
+
+    [Fact]
     public void Estimate_when_form_is_null_throws_ArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(() => BedEstimator.Estimate(null!, MaterialCatalog.Placeholder));

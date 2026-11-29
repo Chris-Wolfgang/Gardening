@@ -60,6 +60,46 @@ public class BedListEstimatorTests
 
 
     [Fact]
+    public void Estimate_when_a_bed_is_built_twice_buys_twice_the_soil_product()
+    {
+        var one = BedEstimator.Estimate([Untreated(8m, 4m)], MaterialCatalog.Placeholder).Estimate!;
+        var two = BedEstimator.Estimate([Untreated(8m, 4m, quantity: 2)], MaterialCatalog.Placeholder).Estimate!;
+
+        Assert.Equal(Assert.Single(one.Soil).CubicFeet * 2, Assert.Single(two.Soil).CubicFeet);
+    }
+
+
+
+    [Fact]
+    public void Estimate_when_two_different_beds_use_the_same_soil_adds_their_volumes()
+    {
+        var eight = BedEstimator.Estimate([Untreated(8m, 4m)], MaterialCatalog.Placeholder).Estimate!;
+        var four = BedEstimator.Estimate([Untreated(4m, 4m)], MaterialCatalog.Placeholder).Estimate!;
+
+        var both = BedEstimator.Estimate([Untreated(8m, 4m), Untreated(4m, 4m)], MaterialCatalog.Placeholder).Estimate!;
+
+        Assert.Equal(eight.SoilCubicFeet + four.SoilCubicFeet, both.SoilCubicFeet);
+        Assert.Equal(Assert.Single(eight.Soil).CubicFeet + Assert.Single(four.Soil).CubicFeet, Assert.Single(both.Soil).CubicFeet);
+        Assert.Equal(eight.Screws + four.Screws, both.Screws);
+    }
+
+
+
+    [Fact]
+    public void Estimate_when_soil_is_a_mix_costs_every_product_of_the_mix()
+    {
+        var mixed = Untreated(8m, 4m);
+        mixed.Form.SoilMode = SoilMode.Mix;
+
+        var estimate = BedEstimator.Estimate([mixed], MaterialCatalog.Placeholder).Estimate!;
+
+        Assert.Equal(estimate.Soil.Sum(requirement => requirement.Cost), estimate.SoilCost);
+        Assert.True(estimate.SoilCost > estimate.Soil.Max(requirement => requirement.Cost));
+    }
+
+
+
+    [Fact]
     public void Estimate_when_beds_differ_shares_offcuts_between_them()
     {
         // A 12 x 4 ft bed has four 4 ft ends; a 4 x 4 ft bed has eight 4 ft walls. All twelve pack three to a
