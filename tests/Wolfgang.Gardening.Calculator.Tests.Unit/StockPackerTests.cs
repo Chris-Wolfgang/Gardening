@@ -201,6 +201,48 @@ public class StockPackerTests
 
 
     [Fact]
+    public void Pack_when_one_size_fills_boards_exactly_past_the_search_limit_leaves_no_board_part_used()
+    {
+        // 2880 one-inch pieces is past MaxSearchSteps, so boards are filled in order; 960 fit an 80 ft board exactly.
+        var eighty = new StockOption(Wall, 960m, 50m);
+
+        var result = new StockPacker().Pack([Pieces(1m, 2880)], [eighty]);
+
+        Assert.Equal([new StockPurchase(eighty, 3)], result.Purchases);
+        Assert.All(result.Boards, board => Assert.Equal(0m, board.LeftoverInches));
+    }
+
+
+
+    [Fact]
+    public void Pack_when_filling_boards_in_order_puts_shorter_pieces_on_the_offcuts_of_earlier_boards()
+    {
+        // Past MaxSearchSteps: four 500 in pieces take a board each and leave 460 in on each. The one-inch
+        // pieces fill those four offcuts (1840) before the last 160 go on a fifth board.
+        var eighty = new StockOption(Wall, 960m, 50m);
+
+        var result = new StockPacker().Pack([Pieces(500m, 4), Pieces(1m, 2000)], [eighty]);
+
+        Assert.Equal([new StockPurchase(eighty, 5)], result.Purchases);
+        Assert.Equal(2004, result.Boards.Sum(board => board.Cuts.Count));
+    }
+
+
+
+    [Fact]
+    public void Pack_when_two_stock_lengths_cost_the_same_buys_the_shorter()
+    {
+        var four = new StockOption(Wall, 48m, 5m);
+
+        var result = new StockPacker().Pack([Pieces(30m, 1)], [new StockOption(Wall, 96m, 5m), four]);
+
+        Assert.Equal([new StockPurchase(four, 1)], result.Purchases);
+        Assert.Equal(18m, Assert.Single(result.Boards).LeftoverInches);
+    }
+
+
+
+    [Fact]
     public void Pack_when_pieces_are_different_kinds_cuts_each_from_its_own_stock()
     {
         var wallStock = new StockOption(Wall, 96m, 10m);
@@ -351,9 +393,71 @@ public class StockPackerTests
 
 
     [Fact]
+    public void Pack_when_pieces_is_null_names_the_parameter()
+    {
+        Assert.Equal("pieces", Assert.Throws<ArgumentNullException>(() => new StockPacker().Pack(null!, [])).ParamName);
+    }
+
+
+
+    [Fact]
+    public void Pack_when_stock_is_null_names_the_parameter()
+    {
+        Assert.Equal("stock", Assert.Throws<ArgumentNullException>(() => new StockPacker().Pack([], null!)).ParamName);
+    }
+
+
+
+    public static TheoryData<CutPiece?, StockOption?, string> InvalidInputMessages { get; } = new()
+    {
+        { null, new StockOption(Wall, 96m, 10m), "The cut list contains a null piece." },
+        { Pieces(48m, 1) with { Kind = null! }, new StockOption(Wall, 96m, 10m), "A piece in the cut list has no lumber kind." },
+        { Pieces(0m, 1), new StockOption(Wall, 96m, 10m), "A LengthWall piece is 0 in long; pieces must be longer than 0 in." },
+        { Pieces(48m, -1), new StockOption(Wall, 96m, 10m), "A LengthWall piece has a quantity of -1; the quantity cannot be negative." },
+        { Pieces(48m, 1), null, "The stock list contains a null option." },
+    };
+
+
+
+    [Theory]
+    [MemberData(nameof(InvalidInputMessages))]
+    public void Pack_when_the_input_is_invalid_says_what_is_wrong(CutPiece? piece, StockOption? option, string expected)
+    {
+        var exception = Assert.Throws<ArgumentException>(() => new StockPacker().Pack([piece!], [option!]));
+
+        Assert.StartsWith(expected, exception.Message, StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
+    public void Pack_when_no_stock_is_long_enough_names_the_lumber_and_the_piece()
+    {
+        var exception = Assert.Throws<InvalidOperationException>
+        (
+            () => new StockPacker().Pack([Pieces(100m, 1)], [new StockOption(Wall, 96m, 10m)])
+        );
+
+        Assert.Equal("No PressureTreated 2x6 stock is long enough for a 100 in piece.", exception.Message);
+    }
+
+
+
+    [Fact]
     public void Constructor_when_kerf_is_negative_throws_ArgumentOutOfRangeException()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => new StockPacker(kerfInches: -0.1m));
+    }
+
+
+
+    [Fact]
+    public void Constructor_when_kerf_is_negative_names_the_parameter_and_says_why()
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => new StockPacker(kerfInches: -0.1m));
+
+        Assert.Equal("kerfInches", exception.ParamName);
+        Assert.StartsWith("kerfInches ('-0.1') must be a non-negative value.", exception.Message, StringComparison.Ordinal);
     }
 
 
@@ -370,6 +474,22 @@ public class StockPackerTests
     public void PackingResult_when_boards_is_null_throws_ArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(() => new PackingResult(null!));
+    }
+
+
+
+    [Fact]
+    public void PackingResult_when_boards_is_null_names_the_parameter()
+    {
+        Assert.Equal("boards", Assert.Throws<ArgumentNullException>(() => new PackingResult(null!)).ParamName);
+    }
+
+
+
+    [Fact]
+    public void StockPurchase_Cost_when_buying_several_boards_is_the_price_times_the_quantity()
+    {
+        Assert.Equal(30m, new StockPurchase(new StockOption(Wall, 96m, 10m), 3).Cost);
     }
 
 
