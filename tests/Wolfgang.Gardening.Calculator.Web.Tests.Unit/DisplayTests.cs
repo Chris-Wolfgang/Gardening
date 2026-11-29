@@ -74,9 +74,27 @@ public class DisplayTests
 
 
     [Fact]
+    public void Measure_when_the_value_has_trailing_zeros_drops_them()
+    {
+        Assert.Equal("8.5 ft", Display.Measure(8.500m, LengthUnit.Feet));
+    }
+
+
+
+    [Fact]
     public void Measure_when_unit_is_undefined_throws_ArgumentOutOfRangeException()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => Display.Measure(1m, (LengthUnit)99));
+    }
+
+
+
+    [Fact]
+    public void Measure_when_unit_is_undefined_says_why()
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => Display.Measure(1m, (LengthUnit)99));
+
+        Assert.StartsWith("Unknown length unit.", exception.Message, StringComparison.Ordinal);
     }
 
 
@@ -146,5 +164,28 @@ public class DisplayTests
     public void Purpose_when_purpose_is_undefined_throws_ArgumentOutOfRangeException()
     {
         Assert.Throws<ArgumentOutOfRangeException>(() => Display.Purpose((PiecePurpose)99));
+    }
+
+
+
+    [Fact]
+    public void Purpose_when_purpose_is_undefined_says_why()
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => Display.Purpose((PiecePurpose)99));
+
+        Assert.StartsWith("Unknown piece purpose.", exception.Message, StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
+    public void Kind_when_treatment_is_undefined_says_why()
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>
+        (
+            () => Display.Kind(new LumberKind(BoardProfile.TwoBySix, (Treatment)99))
+        );
+
+        Assert.StartsWith("Unknown treatment.", exception.Message, StringComparison.Ordinal);
     }
 }

@@ -120,6 +120,35 @@ public class SavedBedsTests
 
 
     [Fact]
+    public void Deserialize_when_a_saved_bed_has_a_zero_width_returns_null()
+    {
+        var json = JsonNode.Parse(SavedBeds.Serialize([new BedOrder(new BedForm())]))!;
+        json["beds"]![0]!["width"] = 0;
+
+        Assert.Null(SavedBeds.Deserialize(json.ToJsonString()));
+    }
+
+
+
+    [Theory]
+    [InlineData("quantity", "1")]
+    [InlineData("quantity", "200")]
+    [InlineData("courses", "1")]
+    [InlineData("courses", "8")]
+    [InlineData("settlingPercent", "0")]
+    [InlineData("settlingPercent", "100")]
+    [InlineData("fillDepthInches", "0")]
+    public void Deserialize_when_a_saved_value_is_at_the_edge_of_its_range_restores_it(string property, string value)
+    {
+        var json = JsonNode.Parse(SavedBeds.Serialize([new BedOrder(new BedForm())]))!;
+        json["beds"]![0]![property] = JsonNode.Parse(value);
+
+        Assert.NotNull(SavedBeds.Deserialize(json.ToJsonString()));
+    }
+
+
+
+    [Fact]
     public void Deserialize_when_a_saved_bed_has_inch_sizes_up_to_100_ft_restores_it()
     {
         var form = new BedForm { Length = 1200m, LengthUnit = LengthUnit.Inches, Width = 1200m, WidthUnit = LengthUnit.Inches };
@@ -133,5 +162,13 @@ public class SavedBedsTests
     public void Serialize_when_orders_is_null_throws_ArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(() => SavedBeds.Serialize(null!));
+    }
+
+
+
+    [Fact]
+    public void Serialize_when_orders_is_null_names_the_parameter()
+    {
+        Assert.Equal("orders", Assert.Throws<ArgumentNullException>(() => SavedBeds.Serialize(null!)).ParamName);
     }
 }
