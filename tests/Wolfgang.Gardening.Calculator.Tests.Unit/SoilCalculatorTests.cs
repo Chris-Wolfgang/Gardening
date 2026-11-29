@@ -71,6 +71,20 @@ public class SoilCalculatorTests
 
 
     [Fact]
+    public void Split_when_parts_are_unequal_splits_the_volume_in_proportion()
+    {
+        SoilIngredient[] mix = [new(Peat, 2m), new(Compost, 1m)];
+
+        Assert.Equal
+        (
+            [new SoilRequirement(Peat, 18m), new SoilRequirement(Compost, 9m)],
+            SoilCalculator.Split(27m, mix)
+        );
+    }
+
+
+
+    [Fact]
     public void Split_when_ingredients_is_empty_throws_ArgumentException()
     {
         Assert.Throws<ArgumentException>(() => SoilCalculator.Split(27m, []));
@@ -79,9 +93,28 @@ public class SoilCalculatorTests
 
 
     [Fact]
+    public void Split_when_ingredients_is_empty_names_the_parameter_and_says_why()
+    {
+        var exception = Assert.Throws<ArgumentException>(() => SoilCalculator.Split(27m, []));
+
+        Assert.Equal("ingredients", exception.ParamName);
+        Assert.StartsWith("A mix needs at least one ingredient.", exception.Message, StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
     public void Split_when_ingredients_is_null_throws_ArgumentNullException()
     {
         Assert.Throws<ArgumentNullException>(() => SoilCalculator.Split(27m, null!));
+    }
+
+
+
+    [Fact]
+    public void Split_when_ingredients_is_null_names_the_parameter()
+    {
+        Assert.Equal("ingredients", Assert.Throws<ArgumentNullException>(() => SoilCalculator.Split(27m, null!)).ParamName);
     }
 
 

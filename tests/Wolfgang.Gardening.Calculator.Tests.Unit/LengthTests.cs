@@ -29,6 +29,17 @@ public class LengthTests
 
 
     [Fact]
+    public void ToInches_when_unit_is_undefined_names_the_unit_and_says_why()
+    {
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => Length.ToInches(1m, (LengthUnit)99));
+
+        Assert.Equal("unit", exception.ParamName);
+        Assert.StartsWith("Unknown length unit.", exception.Message, StringComparison.Ordinal);
+    }
+
+
+
+    [Fact]
     public void ToCubicFeet_when_given_one_cubic_foot_of_inches_returns_one()
     {
         Assert.Equal(1m, Length.ToCubicFeet(1728m));
