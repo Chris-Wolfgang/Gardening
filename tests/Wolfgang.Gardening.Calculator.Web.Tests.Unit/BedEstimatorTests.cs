@@ -246,6 +246,28 @@ public class BedEstimatorTests
 
 
 
+    public static TheoryData<decimal, LengthUnit, decimal, LengthUnit> ZeroSidesInAnUnknownUnit { get; } = new()
+    {
+        { 0m, (LengthUnit)99, 4m, LengthUnit.Feet },
+        { 8m, LengthUnit.Feet, 0m, (LengthUnit)99 },
+    };
+
+
+
+    [Theory]
+    [MemberData(nameof(ZeroSidesInAnUnknownUnit))]
+    public void Estimate_when_a_side_is_zero_in_an_unknown_unit_says_so_before_converting_it(decimal length, LengthUnit lengthUnit, decimal width, LengthUnit widthUnit)
+    {
+        // A zero side is rejected before it is converted to inches, so its unit is never read.
+        Assert.Equal
+        (
+            "The length and width must each be more than 1.5 in, the board thickness.",
+            ErrorOf(new BedForm { Length = length, LengthUnit = lengthUnit, Width = width, WidthUnit = widthUnit })
+        );
+    }
+
+
+
     [Theory]
     [MemberData(nameof(SidesTooLong))]
     public void Estimate_when_a_side_is_above_the_maximum_says_so(decimal length, LengthUnit lengthUnit, decimal width, LengthUnit widthUnit)
