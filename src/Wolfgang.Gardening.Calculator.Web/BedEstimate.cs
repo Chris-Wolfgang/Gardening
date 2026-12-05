@@ -25,6 +25,7 @@ public sealed class BedEstimate
         IReadOnlyList<SoilRequirement> soil
     )
     {
+        // Stryker disable once Statement : CombineCutLists(beds) below throws the same ArgumentNullException for beds
         ArgumentNullException.ThrowIfNull(beds);
         ArgumentNullException.ThrowIfNull(lumber);
         ArgumentNullException.ThrowIfNull(screwProduct);
@@ -35,7 +36,7 @@ public sealed class BedEstimate
         Lumber = lumber;
         CutPatterns = lumber.Boards
             .GroupBy(board => (board.Stock, Cuts: CutsKey(board.Cuts)))
-            .Select(group => new CutPattern(group.Key.Stock, group.First().Cuts, group.First().LeftoverInches, group.Count()))
+            .Select(ToCutPattern)
             .ToList();
         ScrewProduct = screwProduct;
         Soil = soil;
@@ -119,8 +120,30 @@ public sealed class BedEstimate
         return beds
             .SelectMany(line => line.Bed.CutList().Select(piece => piece with { Quantity = piece.Quantity * line.Quantity }))
             .GroupBy(piece => (piece.Kind, piece.LengthInches, piece.Purpose))
-            .Select(group => group.First() with { Quantity = group.Sum(piece => piece.Quantity) })
+            .Select(Merge)
             .ToList();
+    }
+
+
+
+    // Every board in the group has the same stock and cuts, so the first one describes them all.
+    private static CutPattern ToCutPattern(IGrouping<(StockOption Stock, string Cuts), PackedBoard> group)
+    {
+        // Stryker disable once Linq : GroupBy never yields an empty group, so FirstOrDefault returns the same board
+        var first = group.First();
+
+        return new CutPattern(group.Key.Stock, first.Cuts, first.LeftoverInches, group.Count());
+    }
+
+
+
+    // Every piece in the group has the same kind, length and purpose; only the quantities add up.
+    private static CutPiece Merge(IGrouping<(LumberKind Kind, decimal LengthInches, PiecePurpose Purpose), CutPiece> group)
+    {
+        // Stryker disable once Linq : GroupBy never yields an empty group, so FirstOrDefault returns the same piece
+        var first = group.First();
+
+        return first with { Quantity = group.Sum(piece => piece.Quantity) };
     }
 
 
