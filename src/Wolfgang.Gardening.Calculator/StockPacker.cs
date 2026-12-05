@@ -27,6 +27,12 @@ public sealed class StockPacker
 
 
 
+    // Counting piece-count combinations stops just past MaxSearchSteps: any more already means the search
+    // would take too long, and the product could otherwise overflow.
+    private const long StatesCap = MaxSearchSteps + 1L;
+
+
+
 
     /// <summary>
     /// Initializes a new <see cref="StockPacker"/>.
@@ -66,6 +72,7 @@ public sealed class StockPacker
         ArgumentNullException.ThrowIfNull(stock);
 
         // The cut list is read twice (validated, then grouped), so copy it only when it is a lazy sequence.
+        // Stryker disable once NullCoalescing : copying a collection too yields the same pieces; only the allocation differs
         var cutList = pieces as ICollection<CutPiece> ?? pieces.ToList();
         foreach (var piece in cutList)
         {
@@ -165,7 +172,7 @@ public sealed class StockPacker
         var states = 1L;
         foreach (var count in counts)
         {
-            states = Math.Min(states * (count + 1), MaxSearchSteps + 1L);
+            states = Math.Min(states * (count + 1), StatesCap);
         }
 
         var patterns = new List<Pattern>();
@@ -323,10 +330,12 @@ public sealed class StockPacker
 
         plans.Add(SearchInRuns(lengths, options));
 
-        return plans
+        var cheapestFirst = plans
             .OrderBy(plan => plan.Sum(board => board.Stock.Price))
-            .ThenBy(plan => plan.Count)
-            .First();
+            .ThenBy(plan => plan.Count);
+
+        // Stryker disable once Linq : plans always holds the search-in-runs plan, so First never sees an empty sequence
+        return cheapestFirst.First();
     }
 
 
@@ -371,6 +380,7 @@ public sealed class StockPacker
         // Room on a board only shrinks, so for a run of equal lengths the first board that fits never moves
         // back: each run resumes the scan where the previous piece of that length went.
         var index = 0;
+        // Stryker disable once Unary : index starts at 0, so whether the first length resets it changes nothing
         var previous = -1m;
 
         foreach (var length in lengths)
@@ -407,11 +417,13 @@ public sealed class StockPacker
     {
         var used = Used(cuts);
 
-        var stock = options
+        var cheapestFirst = options
             .Where(option => option.LengthInches >= used)
             .OrderBy(option => option.Price)
-            .ThenBy(option => option.LengthInches)
-            .First();
+            .ThenBy(option => option.LengthInches);
+
+        // Stryker disable once Linq : PackKind checked a stock length holds the longest piece, and every board's cuts fit the stock they were packed for
+        var stock = cheapestFirst.First();
 
         return new PackedBoard(stock, cuts, Leftover(stock.LengthInches - used));
     }
