@@ -16,8 +16,9 @@ public class MaterialCatalogTests
 
 
 
+    // CreatePlaceholder builds the catalog afresh; Placeholder is built once per test process.
     private static decimal[] LengthsOf(LumberKind kind) =>
-        MaterialCatalog.Placeholder.Stock
+        MaterialCatalog.CreatePlaceholder().Stock
             .Where(option => option.Kind == kind)
             .Select(option => option.LengthInches)
             .ToArray();
@@ -47,13 +48,47 @@ public class MaterialCatalogTests
     public void Placeholder_when_read_prices_longer_boards_higher_per_foot()
     {
         var kind = new LumberKind(BoardProfile.TwoBySix, Treatment.PressureTreated);
-        var perInch = MaterialCatalog.Placeholder.Stock
+        var perInch = MaterialCatalog.CreatePlaceholder().Stock
             .Where(option => option.Kind == kind)
             .Select(option => option.Price / option.LengthInches)
             .ToArray();
 
         Assert.Equal(perInch.Order(), perInch);
         Assert.Equal(perInch.Length, perInch.Distinct().Count());
+    }
+
+
+
+    public static TheoryData<BoardProfile, Treatment, decimal, decimal> BoardPrices { get; } = new()
+    {
+        // 2x6 at $0.90/ft, 12 ft boards 10 % more per foot, treated 30 % more; 2x2 at a flat $0.44 or $0.56/ft.
+        { BoardProfile.TwoBySix, Treatment.Untreated, 144m, 11.88m },
+        { BoardProfile.TwoBySix, Treatment.PressureTreated, 144m, 15.44m },
+        { BoardProfile.TwoByTwo, Treatment.Untreated, 96m, 3.52m },
+        { BoardProfile.TwoByTwo, Treatment.PressureTreated, 96m, 4.48m },
+    };
+
+
+
+    [Theory]
+    [MemberData(nameof(BoardPrices))]
+    public void CreatePlaceholder_when_called_prices_each_board_by_its_length_and_treatment(BoardProfile profile, Treatment treatment, decimal lengthInches, decimal expected)
+    {
+        var board = Assert.Single
+        (
+            MaterialCatalog.CreatePlaceholder().Stock,
+            option => option.Kind == new LumberKind(profile, treatment) && option.LengthInches == lengthInches
+        );
+
+        Assert.Equal(expected, board.Price);
+    }
+
+
+
+    [Fact]
+    public void Placeholder_when_read_lists_the_same_stock_as_a_fresh_catalog()
+    {
+        Assert.Equal(MaterialCatalog.CreatePlaceholder().Stock, MaterialCatalog.Placeholder.Stock);
     }
 
 
