@@ -43,7 +43,13 @@ public sealed class MaterialCatalog
     /// A catalog with made-up prices, used until real store data is loaded. Every 2x wall board is listed
     /// treated and untreated at 8, 10, 12 and 16 ft, and 2x2 corner-post stock at 8 ft.
     /// </summary>
-    public static MaterialCatalog Placeholder { get; } = new
+    public static MaterialCatalog Placeholder { get; } = CreatePlaceholder();
+
+
+
+    // Builds a fresh placeholder catalog. Placeholder is built once per process, so tests call this to see
+    // the catalog the current code builds.
+    internal static MaterialCatalog CreatePlaceholder() => new
     (
         BuildPlaceholderStock(),
         new ScrewProduct("3 in exterior screws, 100 count", 100, 11.98m),
